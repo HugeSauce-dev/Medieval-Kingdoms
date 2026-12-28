@@ -23,8 +23,10 @@ public static class PrototypeSceneBuilder
         Terrain terrain = CreateTerrain();
         CreateLightingAndAtmosphere();
         CreatePath(terrain);
+        CreateRiver(terrain);
         CreateForest(terrain);
         CreateRocksAndGroundDetails(terrain);
+        CreateMedievalSettlement(terrain);
 
         GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Player";
@@ -75,7 +77,7 @@ public static class PrototypeSceneBuilder
     {
         TerrainData data = new TerrainData();
         data.heightmapResolution = Resolution;
-        data.size = new Vector3(WorldSize, 13f, WorldSize);
+        data.size = new Vector3(WorldSize, 34f, WorldSize);
         float[,] heights = new float[Resolution, Resolution];
         for (int z = 0; z < Resolution; z++)
         for (int x = 0; x < Resolution; x++)
@@ -85,7 +87,13 @@ public static class PrototypeSceneBuilder
             float broad = Mathf.PerlinNoise(nx * 2.8f + 2.1f, nz * 2.8f + 7.3f);
             float detail = Mathf.PerlinNoise(nx * 9.5f + 18f, nz * 9.5f + 4f);
             float hills = Mathf.Pow(Mathf.Max(0f, broad - 0.34f), 1.35f) * 0.15f;
-            heights[z, x] = Mathf.Clamp01(0.025f + hills + (detail - 0.5f) * 0.018f);
+            float wx = (nx - 0.5f) * WorldSize;
+            float wz = (nz - 0.5f) * WorldSize;
+            float ridgeA = Mathf.Exp(-((wx + 43f) * (wx + 43f) / 210f + (wz - 12f) * (wz - 12f) / 900f)) * 0.68f;
+            float ridgeB = Mathf.Exp(-((wx - 42f) * (wx - 42f) / 260f + (wz + 20f) * (wz + 20f) / 1200f)) * 0.56f;
+            float ridgeC = Mathf.Exp(-((wx - 2f) * (wx - 2f) / 500f + (wz - 51f) * (wz - 51f) / 260f)) * 0.42f;
+            float mountains = Mathf.Max(ridgeA, Mathf.Max(ridgeB, ridgeC));
+            heights[z, x] = Mathf.Clamp01(0.018f + hills + mountains + (detail - 0.5f) * 0.018f);
         }
         data.SetHeights(0, 0, heights);
         Terrain terrain = Terrain.CreateTerrainGameObject(data).GetComponent<Terrain>();
@@ -95,30 +103,52 @@ public static class PrototypeSceneBuilder
         terrain.basemapDistance = 500f;
         terrain.drawInstanced = true;
 
-        TerrainLayer layer = new TerrainLayer();
-        layer.diffuseTexture = CreateGroundTexture();
-        layer.tileSize = new Vector2(18f, 18f);
-        AssetDatabase.CreateAsset(layer, "Assets/MedievalKingdoms/Scenes/ForestGround.terrainlayer");
-        data.terrainLayers = new[] { layer };
+        TerrainLayer grass = CreateTerrainLayer("Grass", new Color(0.22f, 0.31f, 0.15f), 0.07f, 16f);
+        TerrainLayer soil = CreateTerrainLayer("Soil", new Color(0.30f, 0.22f, 0.13f), 0.11f, 12f);
+        TerrainLayer rock = CreateTerrainLayer("Mountain Rock", new Color(0.34f, 0.35f, 0.32f), 0.16f, 10f);
+        data.terrainLayers = new[] { grass, soil, rock };
+        int alphaRes = data.alphamapResolution;
+        float[,,] splat = new float[alphaRes, alphaRes, 3];
+        for (int z = 0; z < alphaRes; z++)
+        for (int x = 0; x < alphaRes; x++)
+        {
+            float nx = x / (float)(alphaRes - 1);
+            float nz = z / (float)(alphaRes - 1);
+            float steep = data.GetSteepness(nx, nz) / 90f;
+            float height = data.GetHeight(Mathf.RoundToInt(nz * (Resolution - 1)), Mathf.RoundToInt(nx * (Resolution - 1))) / data.size.y;
+            float dirt = Mathf.Clamp01(1f - steep * 5f) * (Mathf.PerlinNoise(nx * 18f, nz * 18f) > 0.63f ? 0.48f : 0.12f);
+            float stone = Mathf.Clamp01(steep * 1.7f + Mathf.InverseLerp(0.34f, 0.72f, height) * 0.75f);
+            float grassWeight = Mathf.Max(0.02f, 1f - dirt - stone);
+            float total = grassWeight + dirt + stone;
+            splat[z, x, 0] = grassWeight / total;
+            splat[z, x, 1] = dirt / total;
+            splat[z, x, 2] = stone / total;
+        }
+        data.SetAlphamaps(0, 0, splat);
         return terrain;
     }
 
-    private static Texture2D CreateGroundTexture()
+    private static TerrainLayer CreateTerrainLayer(string name, Color tint, float noiseStrength, float tile)
     {
         const int size = 128;
         Texture2D texture = new Texture2D(size, size, TextureFormat.RGB24, true);
-        texture.name = "Procedural Forest Soil";
+        texture.name = "Procedural " + name + " Albedo";
         texture.wrapMode = TextureWrapMode.Repeat;
         for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++)
         {
-            float n = Mathf.PerlinNoise(x * 0.075f, y * 0.075f) * 0.13f + Random.Range(-0.035f, 0.035f);
-            Color c = new Color(0.19f + n, 0.27f + n, 0.12f + n * 0.65f);
-            texture.SetPixel(x, y, c);
+            float n = (Mathf.PerlinNoise(x * 0.085f + tile, y * 0.085f) - 0.5f) * noiseStrength;
+            float grain = Random.Range(-0.025f, 0.025f);
+            texture.SetPixel(x, y, new Color(Mathf.Clamp01(tint.r + n + grain), Mathf.Clamp01(tint.g + n + grain), Mathf.Clamp01(tint.b + n + grain)));
         }
         texture.Apply(true, false);
-        AssetDatabase.CreateAsset(texture, "Assets/MedievalKingdoms/Scenes/ForestGroundTexture.asset");
-        return texture;
+        AssetDatabase.CreateAsset(texture, "Assets/MedievalKingdoms/Scenes/" + name + "Albedo.asset");
+        TerrainLayer layer = new TerrainLayer();
+        layer.name = name + " Terrain Layer";
+        layer.diffuseTexture = texture;
+        layer.tileSize = new Vector2(tile, tile);
+        AssetDatabase.CreateAsset(layer, "Assets/MedievalKingdoms/Scenes/" + name + ".terrainlayer");
+        return layer;
     }
 
     private static void CreateLightingAndAtmosphere()
@@ -233,6 +263,91 @@ public static class PrototypeSceneBuilder
                     Object.DestroyImmediate(leaf.GetComponent<Collider>());
                 }
             }
+        }
+    }
+
+    private static void CreateRiver(Terrain terrain)
+    {
+        Material water = MakeMaterial("River Water", new Color(0.10f, 0.28f, 0.34f), 0.55f);
+        if (water.HasProperty("_Smoothness")) water.SetFloat("_Smoothness", 0.88f);
+        const int segments = 48;
+        Vector3[] vertices = new Vector3[(segments + 1) * 2];
+        int[] triangles = new int[segments * 6];
+        for (int i = 0; i <= segments; i++)
+        {
+            float t = i / (float)segments;
+            float z = -58f + t * 116f;
+            float x = 25f + Mathf.Sin(t * Mathf.PI * 2.4f) * 8f;
+            Vector3 center = new Vector3(x, 0f, z);
+            float y = terrain.SampleHeight(center) - 0.22f;
+            vertices[i * 2] = new Vector3(x - 2.2f, y, z);
+            vertices[i * 2 + 1] = new Vector3(x + 2.2f, y, z);
+            if (i < segments)
+            {
+                int k = i * 6;
+                int v = i * 2;
+                triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1;
+                triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;
+            }
+        }
+        Mesh mesh = new Mesh();
+        mesh.name = "Winding River Mesh";
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        GameObject river = new GameObject("Winding River");
+        river.transform.SetParent(environmentRoot);
+        river.AddComponent<MeshFilter>().sharedMesh = mesh;
+        river.AddComponent<MeshRenderer>().sharedMaterial = water;
+    }
+
+    private static void CreateMedievalSettlement(Terrain terrain)
+    {
+        Material plaster = MakeMaterial("Limewashed Cottage Walls", new Color(0.66f, 0.57f, 0.40f), 0f);
+        Material timber = MakeMaterial("Dark Oak Timber", new Color(0.16f, 0.085f, 0.045f), 0f);
+        Material roof = MakeMaterial("Weathered Terracotta Roof", new Color(0.28f, 0.105f, 0.065f), 0f);
+        Material stone = MakeMaterial("Village Foundation Stone", new Color(0.34f, 0.34f, 0.30f), 0f);
+        Vector3 village = new Vector3(-19f, 0f, -18f);
+        village.y = terrain.SampleHeight(village);
+        for (int i = 0; i < 5; i++)
+        {
+            Vector3 p = village + new Vector3((i % 3) * 8f - 7f, 0f, (i / 3) * 9f);
+            p.y = terrain.SampleHeight(p);
+            float w = Random.Range(4.2f, 5.5f);
+            float h = Random.Range(3.1f, 4.0f);
+            float d = Random.Range(4f, 5.2f);
+            GameObject foundation = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            foundation.name = "Cottage Stone Foundation";
+            foundation.transform.SetParent(environmentRoot);
+            foundation.transform.position = p + Vector3.up * 0.35f;
+            foundation.transform.localScale = new Vector3(w + 0.35f, 0.7f, d + 0.35f);
+            foundation.GetComponent<Renderer>().sharedMaterial = stone;
+            GameObject walls = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            walls.name = "Medieval Cottage";
+            walls.transform.SetParent(environmentRoot);
+            walls.transform.position = p + Vector3.up * (0.7f + h * 0.5f);
+            walls.transform.localScale = new Vector3(w, h, d);
+            walls.GetComponent<Renderer>().sharedMaterial = plaster;
+            GameObject roofA = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roofA.name = "Cottage Roof Slope";
+            roofA.transform.SetParent(environmentRoot);
+            roofA.transform.position = p + new Vector3(0f, 0.7f + h + 0.9f, -d * 0.25f);
+            roofA.transform.rotation = Quaternion.Euler(0f, 0f, -32f);
+            roofA.transform.localScale = new Vector3(w + 0.8f, 0.18f, d * 0.72f);
+            roofA.GetComponent<Renderer>().sharedMaterial = roof;
+            GameObject roofB = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roofB.name = "Cottage Roof Slope";
+            roofB.transform.SetParent(environmentRoot);
+            roofB.transform.position = p + new Vector3(0f, 0.7f + h + 0.9f, d * 0.25f);
+            roofB.transform.rotation = Quaternion.Euler(0f, 0f, 32f);
+            roofB.transform.localScale = new Vector3(w + 0.8f, 0.18f, d * 0.72f);
+            roofB.GetComponent<Renderer>().sharedMaterial = roof;
+            GameObject door = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            door.name = "Cottage Wooden Door";
+            door.transform.SetParent(environmentRoot);
+            door.transform.position = p + new Vector3(0f, 1.25f, -d * 0.5f - 0.03f);
+            door.transform.localScale = new Vector3(0.9f, 1.8f, 0.12f);
+            door.GetComponent<Renderer>().sharedMaterial = timber;
         }
     }
 
