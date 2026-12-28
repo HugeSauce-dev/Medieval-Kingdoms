@@ -217,21 +217,49 @@ public static class PrototypeSceneBuilder
             if (Mathf.Abs(p.x - Mathf.Sin((p.z + 48f) / 2.9f * 0.16f) * 5f) < 4.5f) continue;
             p.y = terrain.SampleHeight(p);
             float scale = Random.Range(0.78f, 1.35f);
-            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            trunk.name = "Forest Pine Trunk";
+            float height = Random.Range(5.5f, 8.5f) * scale;
+            GameObject trunk = CreateTaperedTrunk(p, height * 0.58f, scale);
             trunk.transform.SetParent(environmentRoot);
-            trunk.transform.position = p + Vector3.up * (1.65f * scale);
-            trunk.transform.localScale = new Vector3(0.32f, 1.65f, 0.32f) * scale;
             trunk.GetComponent<Renderer>().sharedMaterial = bark;
-
-            for (int tier = 0; tier < 3; tier++)
+            for (int tier = 0; tier < 4; tier++)
             {
-                float h = (3.1f - tier * 0.38f) * scale;
-                GameObject crown = CreateCone("Layered Pine Crown", p + Vector3.up * ((2.2f + tier * 1.12f) * scale), (2.1f - tier * 0.35f) * scale, h);
+                float t = tier / 3f;
+                float radius = Mathf.Lerp(2.25f, 0.45f, t) * scale;
+                float crownHeight = Mathf.Lerp(3.6f, 2.0f, t) * scale;
+                Vector3 crownPos = p + Vector3.up * (height * (0.38f + t * 0.43f));
+                GameObject crown = CreateCone("Detailed Pine Foliage", crownPos, radius, crownHeight);
                 crown.transform.SetParent(environmentRoot);
-                crown.GetComponent<Renderer>().sharedMaterial = tier == 1 ? leafLight : leafDark;
+                crown.transform.rotation = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(0f, 360f), Random.Range(-3f, 3f));
+                crown.GetComponent<Renderer>().sharedMaterial = (tier % 2 == 0) ? leafDark : leafLight;
             }
         }
+    }
+
+    private static GameObject CreateTaperedTrunk(Vector3 ground, float height, float scale)
+    {
+        const int sides = 9;
+        Vector3[] vertices = new Vector3[sides * 2];
+        int[] triangles = new int[sides * 6];
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * Mathf.PI * 2f / sides;
+            float wobble = 1f + Mathf.Sin(i * 12.7f) * 0.06f;
+            vertices[i] = new Vector3(Mathf.Cos(a) * 0.34f * scale * wobble, 0f, Mathf.Sin(a) * 0.34f * scale * wobble);
+            vertices[i + sides] = new Vector3(Mathf.Cos(a) * 0.20f * scale, height, Mathf.Sin(a) * 0.20f * scale);
+            int k = i * 6;
+            int next = (i + 1) % sides;
+            triangles[k] = i; triangles[k + 1] = next; triangles[k + 2] = i + sides;
+            triangles[k + 3] = next; triangles[k + 4] = next + sides; triangles[k + 5] = i + sides;
+        }
+        Mesh mesh = new Mesh();
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        GameObject go = new GameObject("Tapered Pine Trunk");
+        go.transform.position = ground;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>();
+        return go;
     }
 
     private static void CreateRocksAndGroundDetails(Terrain terrain)
@@ -243,12 +271,11 @@ public static class PrototypeSceneBuilder
         {
             Vector3 p = new Vector3(Random.Range(-55f, 55f), 0f, Random.Range(-55f, 55f));
             p.y = terrain.SampleHeight(p);
-            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            rock.name = "Mossy Forest Rock";
+            GameObject rock = CreateRockMesh("Weathered Mossy Boulder");
             rock.transform.SetParent(environmentRoot);
             rock.transform.position = p + Vector3.up * Random.Range(0.25f, 0.55f);
             rock.transform.rotation = Random.rotation;
-            rock.transform.localScale = new Vector3(Random.Range(0.45f, 1.3f), Random.Range(0.35f, 0.85f), Random.Range(0.45f, 1.1f));
+            rock.transform.localScale = new Vector3(Random.Range(0.65f, 1.5f), Random.Range(0.45f, 0.95f), Random.Range(0.65f, 1.25f));
             rock.GetComponent<Renderer>().sharedMaterial = rockMat;
 
             if (i % 2 == 0)
@@ -268,6 +295,46 @@ public static class PrototypeSceneBuilder
                 }
             }
         }
+    }
+
+    private static GameObject CreateRockMesh(string name)
+    {
+        const int rings = 8;
+        const int sides = 12;
+        Vector3[] vertices = new Vector3[(rings + 1) * sides];
+        int[] triangles = new int[rings * sides * 6];
+        for (int ring = 0; ring <= rings; ring++)
+        {
+            float v = ring / (float)rings;
+            float phi = v * Mathf.PI;
+            for (int side = 0; side < sides; side++)
+            {
+                float theta = side / (float)sides * Mathf.PI * 2f;
+                float n = Mathf.PerlinNoise(Mathf.Cos(theta) * 2.7f + 4f, Mathf.Sin(phi) * 2.7f + Mathf.Sin(theta) * 3.1f);
+                float r = Mathf.Sin(phi) * (0.82f + n * 0.28f);
+                float y = Mathf.Cos(phi) * (0.76f + n * 0.16f);
+                vertices[ring * sides + side] = new Vector3(Mathf.Cos(theta) * r, y, Mathf.Sin(theta) * r);
+            }
+        }
+        int tri = 0;
+        for (int ring = 0; ring < rings; ring++)
+        for (int side = 0; side < sides; side++)
+        {
+            int a = ring * sides + side;
+            int b = ring * sides + (side + 1) % sides;
+            int d = (ring + 1) * sides + side;
+            int e = (ring + 1) * sides + (side + 1) % sides;
+            triangles[tri++] = a; triangles[tri++] = d; triangles[tri++] = b;
+            triangles[tri++] = b; triangles[tri++] = d; triangles[tri++] = e;
+        }
+        Mesh mesh = new Mesh();
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        GameObject go = new GameObject(name);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>();
+        return go;
     }
 
     private static void CreateRiver(Terrain terrain)
@@ -384,11 +451,54 @@ public static class PrototypeSceneBuilder
 
     private static Material MakeMaterial(string name, Color color, float metallic)
     {
+        EnsureAssetFolder("Assets/MedievalKingdoms/Scenes/Materials");
+        string safeName = name.Replace("/", "_").Replace(" ", "");
+        string materialPath = "Assets/MedievalKingdoms/Scenes/Materials/" + safeName + ".mat";
+        if (AssetDatabase.LoadAssetAtPath<Material>(materialPath) != null) AssetDatabase.DeleteAsset(materialPath);
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
-        Material material = new Material(shader) { name = name, color = color };
+        Material material = new Material(shader) { name = name, color = Color.white };
         if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.22f);
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", name.Contains("Water") ? 0.88f : 0.28f);
+
+        const int size = 128;
+        Texture2D albedo = new Texture2D(size, size, TextureFormat.RGB24, true);
+        albedo.name = safeName + "_Albedo";
+        albedo.wrapMode = TextureWrapMode.Repeat;
+        Texture2D normal = new Texture2D(size, size, TextureFormat.RGB24, true);
+        normal.name = safeName + "_Normal";
+        normal.wrapMode = TextureWrapMode.Repeat;
+        float seed = Mathf.Abs(name.GetHashCode() % 997);
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float u = x / (float)size;
+            float v = y / (float)size;
+            float n = Mathf.PerlinNoise(u * 18f + seed, v * 18f + seed * 0.37f);
+            float fine = Mathf.PerlinNoise(u * 67f + seed * 0.11f, v * 67f + seed) * 0.35f;
+            float variation = (n - 0.5f) * 0.22f + (fine - 0.175f) * 0.13f;
+            albedo.SetPixel(x, y, color * (1f + variation));
+            float left = Mathf.PerlinNoise((u - 1f / size) * 18f + seed, v * 18f + seed * 0.37f);
+            float down = Mathf.PerlinNoise(u * 18f + seed, (v - 1f / size) * 18f + seed * 0.37f);
+            Vector3 normalVector = new Vector3(-(n - left) * 3.2f, -(n - down) * 3.2f, 1f).normalized;
+            normal.SetPixel(x, y, new Color(normalVector.x * 0.5f + 0.5f, normalVector.y * 0.5f + 0.5f, normalVector.z * 0.5f + 0.5f));
+        }
+        albedo.Apply(true, false);
+        normal.Apply(true, false);
+        string albedoPath = "Assets/MedievalKingdoms/Scenes/Materials/" + safeName + "_Albedo.asset";
+        string normalPath = "Assets/MedievalKingdoms/Scenes/Materials/" + safeName + "_Normal.asset";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(albedoPath) != null) AssetDatabase.DeleteAsset(albedoPath);
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) != null) AssetDatabase.DeleteAsset(normalPath);
+        AssetDatabase.CreateAsset(albedo, albedoPath);
+        AssetDatabase.CreateAsset(normal, normalPath);
+        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", albedo);
+        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", albedo);
+        if (material.HasProperty("_BumpMap"))
+        {
+            material.SetTexture("_BumpMap", normal);
+            material.EnableKeyword("_NORMALMAP");
+        }
+        AssetDatabase.CreateAsset(material, materialPath);
         return material;
     }
 }
