@@ -324,8 +324,8 @@ public static class PrototypeSceneBuilder
             int b = ring * sides + (side + 1) % sides;
             int d = (ring + 1) * sides + side;
             int e = (ring + 1) * sides + (side + 1) % sides;
-            triangles[tri++] = a; triangles[tri++] = d; triangles[tri++] = b;
-            triangles[tri++] = b; triangles[tri++] = d; triangles[tri++] = e;
+            triangles[tri++] = a; triangles[tri++] = b; triangles[tri++] = d;
+            triangles[tri++] = b; triangles[tri++] = e; triangles[tri++] = d;
         }
         Mesh mesh = new Mesh();
         mesh.vertices = vertices;
@@ -452,8 +452,8 @@ public static class PrototypeSceneBuilder
             vertices[i + 1] = new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius);
             int t = i * 3;
             triangles[t] = 0;
-            triangles[t + 1] = i + 1;
-            triangles[t + 2] = (i + 1) % sides + 1;
+            triangles[t + 1] = (i + 1) % sides + 1;
+            triangles[t + 2] = i + 1;
         }
         Mesh mesh = new Mesh();
         mesh.vertices = vertices;
@@ -480,7 +480,7 @@ public static class PrototypeSceneBuilder
         Texture2D albedo = new Texture2D(size, size, TextureFormat.RGB24, true);
         albedo.name = safeName + "_Albedo";
         albedo.wrapMode = TextureWrapMode.Repeat;
-        Texture2D normal = new Texture2D(size, size, TextureFormat.RGB24, true);
+        Texture2D normal = new Texture2D(size, size, TextureFormat.RGB24, true, true);
         normal.name = safeName + "_Normal";
         normal.wrapMode = TextureWrapMode.Repeat;
         float seed = Mathf.Abs(name.GetHashCode() % 997);
