@@ -374,129 +374,183 @@ public static class PrototypeSceneBuilder
 
     private static void CreateMedievalSettlement(Terrain terrain)
     {
-        Material plaster = MakeMaterial("Hand Finished Lime Plaster", new Color(0.69f, 0.60f, 0.44f), 0f);
-        Material timber = MakeMaterial("Aged Structural Oak", new Color(0.15f, 0.075f, 0.035f), 0f);
-        Material roof = MakeMaterial("Hand Laid Clay Roof Tiles", new Color(0.31f, 0.105f, 0.065f), 0f);
-        Material roofAlt = MakeMaterial("Weathered Roof Tile Variation", new Color(0.39f, 0.15f, 0.085f), 0f);
-        Material stone = MakeMaterial("Cut Limestone Foundation", new Color(0.39f, 0.38f, 0.33f), 0f);
-        Material stoneDark = MakeMaterial("Deep Stone Joint", new Color(0.23f, 0.23f, 0.20f), 0f);
-        Material glass = MakeMaterial("Old Leaded Window Glass", new Color(0.12f, 0.20f, 0.22f), 0.25f);
-        Material iron = MakeMaterial("Forged Black Iron", new Color(0.075f, 0.085f, 0.08f), 0.72f);
-        Material doorWood = MakeMaterial("Oak Plank Doors", new Color(0.22f, 0.105f, 0.045f), 0f);
+        Material plaster = MakeMaterial("Lime Plaster Wall Finish", new Color(0.70f, 0.61f, 0.46f), 0f);
+        Material timber = MakeMaterial("Structural Dark Oak", new Color(0.15f, 0.075f, 0.035f), 0f);
+        Material roof = MakeMaterial("Clay Roof Tiles", new Color(0.30f, 0.095f, 0.055f), 0f);
+        Material roofAlt = MakeMaterial("Aged Clay Roof Tiles", new Color(0.39f, 0.15f, 0.085f), 0f);
+        Material stone = MakeMaterial("Cut Stonework", new Color(0.40f, 0.39f, 0.34f), 0f);
+        Material stoneDark = MakeMaterial("Stone Mortar", new Color(0.23f, 0.23f, 0.20f), 0f);
+        Material glass = MakeMaterial("Old Window Glass", new Color(0.15f, 0.24f, 0.25f), 0.2f);
+        Material iron = MakeMaterial("Forged Iron", new Color(0.07f, 0.08f, 0.075f), 0.7f);
+        Material doorWood = MakeMaterial("Oak Door Boards", new Color(0.22f, 0.105f, 0.045f), 0f);
+
         Vector3 village = new Vector3(-19f, 0f, -18f);
         village.y = terrain.SampleHeight(village);
-
         for (int i = 0; i < 5; i++)
         {
             Vector3 p = village + new Vector3((i % 3) * 9f - 8f, 0f, (i / 3) * 10f);
             p.y = terrain.SampleHeight(p);
-            float w = Random.Range(4.8f, 5.8f);
-            float d = Random.Range(4.8f, 5.8f);
-            float wallH = Random.Range(3.15f, 3.65f);
-            float eaveY = 0.72f + wallH;
-            float roofRise = Random.Range(1.65f, 2.0f);
-            float frontZ = -d * 0.5f - 0.075f;
+            float w = Random.Range(4.9f, 5.8f);
+            float d = Random.Range(4.9f, 5.8f);
+            float wallH = Random.Range(3.15f, 3.55f);
+            float wallBottom = 0.72f;
+            float wallTop = wallBottom + wallH;
+            float eaveY = wallTop;
+            float roofRise = Random.Range(1.65f, 1.95f);
+            float wallDepth = 0.24f;
+            float halfW = w * 0.5f;
+            float halfD = d * 0.5f;
+            float frontZ = -halfD - wallDepth * 0.5f;
+            float doorW = 1.08f, doorH = 2.12f, doorX = 0f;
+            float windowW = 0.78f, windowH = 0.92f, windowY = 2.45f;
+            float windowLeftX = -w * 0.29f, windowRightX = w * 0.29f;
 
-            // Raised stone plinth, visible corner blocks and limewashed wall mass.
-            CreateBlock("Raised Cottage Plinth", p + Vector3.up * 0.34f, new Vector3(w + 0.42f, 0.68f, d + 0.42f), stone);
-            for (int course = 0; course < 2; course++)
-            {
-                float y = 0.18f + course * 0.31f;
-                CreateBlock("Front Foundation Joint", p + new Vector3(0f, y, -d * 0.5f - 0.225f), new Vector3(w + 0.30f, 0.035f, 0.025f), stoneDark);
-                CreateBlock("Side Foundation Joint", p + new Vector3(w * 0.5f + 0.225f, y, 0f), new Vector3(0.025f, 0.035f, d + 0.25f), stoneDark);
-            }
-            CreateBlock("Lime Plaster Cottage Walls", p + Vector3.up * (0.68f + wallH * 0.5f), new Vector3(w, wallH, d), plaster);
+            // A real open shell: foundation, separate wall panels and a walkable interior floor.
+            CreateBlock("Stone Foundation Footings", p + Vector3.up * 0.31f, new Vector3(w + 0.36f, 0.62f, d + 0.36f), stone);
+            CreateBlock("Interior Timber Floor", p + new Vector3(0f, wallBottom + 0.015f, 0f), new Vector3(w - 0.12f, 0.12f, d - 0.12f), timber);
+            CreateBlock("Front Foundation Course", p + new Vector3(0f, 0.67f, -halfD - 0.20f), new Vector3(w + 0.28f, 0.16f, 0.22f), stoneDark);
+            CreateBlock("Rear Foundation Course", p + new Vector3(0f, 0.67f, halfD + 0.20f), new Vector3(w + 0.28f, 0.16f, 0.22f), stoneDark);
+            CreateBlock("Left Foundation Course", p + new Vector3(-halfW - 0.20f, 0.67f, 0f), new Vector3(0.22f, 0.16f, d), stoneDark);
+            CreateBlock("Right Foundation Course", p + new Vector3(halfW + 0.20f, 0.67f, 0f), new Vector3(0.22f, 0.16f, d), stoneDark);
 
-            // Authentic half-timber structure: sill, plates, posts and braces on front and sides.
-            CreateBlock("Front Oak Sill Beam", p + new Vector3(0f, 0.86f, frontZ), new Vector3(w + 0.12f, 0.19f, 0.19f), timber);
-            CreateBlock("Front Oak Wall Plate", p + new Vector3(0f, eaveY - 0.10f, frontZ), new Vector3(w + 0.18f, 0.22f, 0.20f), timber);
-            for (int post = -1; post <= 1; post++)
-            {
-                float x = post * w * 0.43f;
-                CreateBlock("Front Oak Upright", p + new Vector3(x, 0.68f + wallH * 0.5f, frontZ), new Vector3(0.19f, wallH, 0.20f), timber);
-            }
-            CreateBlock("Front Diagonal Oak Brace", p + new Vector3(-w * 0.26f, 1.72f, frontZ - 0.015f), new Vector3(0.15f, 1.55f, 0.22f), timber, Quaternion.Euler(0f, 0f, -39f));
-            CreateBlock("Front Diagonal Oak Brace", p + new Vector3(w * 0.26f, 1.72f, frontZ - 0.015f), new Vector3(0.15f, 1.55f, 0.22f), timber, Quaternion.Euler(0f, 0f, 39f));
-            float sideX = w * 0.5f + 0.075f;
-            CreateBlock("Side Oak Sill Beam", p + new Vector3(sideX, 0.86f, 0f), new Vector3(0.19f, 0.19f, d), timber);
-            CreateBlock("Side Oak Wall Plate", p + new Vector3(sideX, eaveY - 0.10f, 0f), new Vector3(0.20f, 0.22f, d + 0.12f), timber);
-            for (int post = -1; post <= 1; post++)
-                CreateBlock("Side Oak Upright", p + new Vector3(sideX, 0.68f + wallH * 0.5f, post * d * 0.43f), new Vector3(0.20f, wallH, 0.19f), timber);
+            // Front wall is built around real door and window voids, not covered by fake window props.
+            float leftWindowOuter = windowLeftX - windowW * 0.5f;
+            float leftWindowInner = windowLeftX + windowW * 0.5f;
+            float rightWindowOuter = windowRightX - windowW * 0.5f;
+            float rightWindowInner = windowRightX + windowW * 0.5f;
+            float doorLeft = doorX - doorW * 0.5f, doorRight = doorX + doorW * 0.5f;
+            BuildFrontWallBay(p, frontZ, wallDepth, wallBottom, wallTop, -halfW, leftWindowOuter, windowLeftX, windowW, windowY, windowH, plaster);
+            BuildFrontWallBay(p, frontZ, wallDepth, wallBottom, wallTop, leftWindowInner, doorLeft, 999f, 0f, 0f, 0f, plaster);
+            BuildFrontWallBay(p, frontZ, wallDepth, wallBottom, wallTop, doorRight, rightWindowOuter, 999f, 0f, 0f, 0f, plaster);
+            BuildFrontWallBay(p, frontZ, wallDepth, wallBottom, wallTop, rightWindowInner, halfW, windowRightX, windowW, windowY, windowH, plaster);
+            CreateBlock("Front Wall Above Door", p + new Vector3(doorX, wallBottom + (wallTop - wallBottom + doorH) * 0.5f, frontZ), new Vector3(doorW, wallTop - wallBottom - doorH, wallDepth), plaster);
 
-            // Proper pitched gable roof with two continuous slopes, overhanging eaves and ridge.
-            CreateGableRoof("Pitched Cottage Roof", p, w + 0.85f, d + 0.85f, eaveY, roofRise, roof);
-            CreateBlock("Oak Ridge Beam", p + Vector3.up * (eaveY + roofRise), new Vector3(w + 1.0f, 0.18f, 0.20f), timber);
-            for (int row = 1; row <= 5; row++)
-            {
-                float t = row / 6f;
-                float z = Mathf.Lerp(-d * 0.43f, 0f, t);
-                float y = eaveY + roofRise * t + 0.055f;
-                CreateBlock("Front Roof Tile Course", p + new Vector3(0f, y, z), new Vector3(w + 0.92f, 0.075f, 0.12f), row % 2 == 0 ? roofAlt : roof);
-                CreateBlock("Rear Roof Tile Course", p + new Vector3(0f, y, -z), new Vector3(w + 0.92f, 0.075f, 0.12f), row % 2 == 0 ? roof : roofAlt);
-            }
-            CreateBlock("Front Eave Fascia", p + new Vector3(0f, eaveY - 0.02f, -d * 0.5f - 0.43f), new Vector3(w + 0.95f, 0.18f, 0.16f), timber);
-            CreateBlock("Rear Eave Fascia", p + new Vector3(0f, eaveY - 0.02f, d * 0.5f + 0.43f), new Vector3(w + 0.95f, 0.18f, 0.16f), timber);
+            // Solid rear and side wall panels form an enclosed weatherproof shell.
+            CreateBlock("Rear Plaster Wall", p + new Vector3(0f, wallBottom + wallH * 0.5f, halfD), new Vector3(w, wallH, wallDepth), plaster);
+            CreateBlock("Left Plaster Wall", p + new Vector3(-halfW, wallBottom + wallH * 0.5f, 0f), new Vector3(wallDepth, wallH, d), plaster);
+            CreateBlock("Right Plaster Wall", p + new Vector3(halfW, wallBottom + wallH * 0.5f, 0f), new Vector3(wallDepth, wallH, d), plaster);
 
-            // Gable infill and exposed decorative bargeboards at both ends.
-            CreateGableEnd("Front Plaster Gable", p + new Vector3(0f, eaveY, -d * 0.5f + 0.04f), w, roofRise, plaster, true);
-            CreateGableEnd("Rear Plaster Gable", p + new Vector3(0f, eaveY, d * 0.5f - 0.04f), w, roofRise, plaster, false);
-            CreateBlock("Front Gable Bargeboard Left", p + new Vector3(-w * 0.25f, eaveY + roofRise * 0.5f, -d * 0.5f - 0.12f), new Vector3(0.16f, roofRise * 1.16f, 0.18f), timber, Quaternion.Euler(0f, 0f, -Mathf.Atan2(roofRise, w * 0.5f) * Mathf.Rad2Deg));
-            CreateBlock("Front Gable Bargeboard Right", p + new Vector3(w * 0.25f, eaveY + roofRise * 0.5f, -d * 0.5f - 0.12f), new Vector3(0.16f, roofRise * 1.16f, 0.18f), timber, Quaternion.Euler(0f, 0f, Mathf.Atan2(roofRise, w * 0.5f) * Mathf.Rad2Deg));
-
-            // Tall masonry chimney with cap and dark flue.
-            Vector3 chimney = p + new Vector3(w * 0.30f, eaveY + roofRise * 0.72f, d * 0.12f);
-            CreateBlock("Stone Chimney Stack", chimney, new Vector3(0.72f, 2.15f, 0.78f), stone);
-            CreateBlock("Chimney Cap", chimney + Vector3.up * 1.10f, new Vector3(0.90f, 0.16f, 0.94f), stoneDark);
-            CreateBlock("Chimney Flue", chimney + Vector3.up * 1.20f, new Vector3(0.34f, 0.025f, 0.34f), iron);
-
-            // Recessed plank door, heavy jambs, lintel, iron strap hinges and ring handle.
-            Vector3 door = p + new Vector3(0f, 1.55f, frontZ - 0.12f);
-            CreateBlock("Recessed Oak Plank Door", door, new Vector3(1.05f, 1.82f, 0.13f), doorWood);
-            CreateBlock("Door Left Stone Jamb", door + Vector3.left * 0.61f, new Vector3(0.14f, 2.02f, 0.20f), stone);
-            CreateBlock("Door Right Stone Jamb", door + Vector3.right * 0.61f, new Vector3(0.14f, 2.02f, 0.20f), stone);
-            CreateBlock("Door Oak Lintel", door + Vector3.up * 1.00f, new Vector3(1.42f, 0.17f, 0.22f), timber);
-            for (int plank = -2; plank <= 2; plank++)
-                CreateBlock("Door Plank Seam", door + new Vector3(plank * 0.19f, 0f, -0.075f), new Vector3(0.018f, 1.68f, 0.012f), timber);
-            for (int hinge = -1; hinge <= 1; hinge += 2)
-                CreateBlock("Forged Door Hinge Strap", door + new Vector3(hinge * 0.37f, hinge * 0.52f, -0.095f), new Vector3(0.43f, 0.075f, 0.045f), iron);
-            CreateBlock("Iron Door Handle", door + new Vector3(0.34f, -0.02f, -0.13f), new Vector3(0.10f, 0.16f, 0.07f), iron);
-
-            // Deep-set leaded windows with cross bars, stone sills and timber shutters.
+            // Exposed structural oak posts and wall plates; no giant decorative overlays.
+            float postY = wallBottom + wallH * 0.5f;
+            foreach (float x in new[] { -halfW + 0.10f, -w * 0.29f, 0f, w * 0.29f, halfW - 0.10f })
+                CreateBlock("Front Structural Oak Post", p + new Vector3(x, postY, frontZ - 0.035f), new Vector3(0.16f, wallH, 0.16f), timber);
+            CreateBlock("Front Oak Sill Plate", p + new Vector3(0f, wallBottom + 0.12f, frontZ - 0.035f), new Vector3(w + 0.12f, 0.17f, 0.17f), timber);
+            CreateBlock("Front Oak Head Plate", p + new Vector3(0f, wallTop - 0.06f, frontZ - 0.035f), new Vector3(w + 0.18f, 0.20f, 0.18f), timber);
+            CreateBlock("Rear Oak Wall Plate", p + new Vector3(0f, wallTop - 0.06f, halfD + 0.035f), new Vector3(w + 0.12f, 0.20f, 0.18f), timber);
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 window = p + new Vector3(side * w * 0.29f, 2.30f, frontZ - 0.12f);
-                CreateBlock("Deep Set Window Recess", window, new Vector3(0.88f, 1.02f, 0.10f), timber);
-                CreateBlock("Leaded Window Glass", window + Vector3.forward * 0.065f, new Vector3(0.66f, 0.78f, 0.035f), glass);
-                CreateBlock("Window Vertical Lead", window + Vector3.forward * 0.09f, new Vector3(0.045f, 0.78f, 0.035f), iron);
-                CreateBlock("Window Horizontal Lead", window + Vector3.forward * 0.09f, new Vector3(0.66f, 0.045f, 0.035f), iron);
-                CreateBlock("Stone Window Sill", window + Vector3.down * 0.52f, new Vector3(1.02f, 0.13f, 0.28f), stone);
-                CreateBlock("Oak Window Shutter Left", window + Vector3.left * 0.55f, new Vector3(0.20f, 0.82f, 0.10f), doorWood);
-                CreateBlock("Oak Window Shutter Right", window + Vector3.right * 0.55f, new Vector3(0.20f, 0.82f, 0.10f), doorWood);
+                float x = side * (halfW + 0.035f);
+                CreateBlock("Side Oak Wall Plate", p + new Vector3(x, wallTop - 0.06f, 0f), new Vector3(0.18f, 0.20f, d + 0.12f), timber);
+                for (int post = -1; post <= 1; post++)
+                    CreateBlock("Side Oak Upright", p + new Vector3(x, postY, post * d * 0.43f), new Vector3(0.17f, wallH, 0.17f), timber);
+            }
+            CreateBlock("Front Oak Brace Left", p + new Vector3(-w * 0.30f, 1.72f, frontZ - 0.12f), new Vector3(0.13f, 1.35f, 0.15f), timber, Quaternion.Euler(0f, 0f, -38f));
+            CreateBlock("Front Oak Brace Right", p + new Vector3(w * 0.30f, 1.72f, frontZ - 0.12f), new Vector3(0.13f, 1.35f, 0.15f), timber, Quaternion.Euler(0f, 0f, 38f));
+
+            // Doors sit inside a true opening. The wall does not continue behind the doorway.
+            Vector3 door = p + new Vector3(doorX, wallBottom + doorH * 0.5f, frontZ - 0.08f);
+            CreateBlock("Oak Plank Entrance Door", door, new Vector3(doorW - 0.12f, doorH - 0.08f, 0.10f), doorWood);
+            CreateBlock("Stone Door Jamb Left", p + new Vector3(doorLeft - 0.07f, wallBottom + doorH * 0.5f, frontZ - 0.05f), new Vector3(0.13f, doorH, 0.27f), stone);
+            CreateBlock("Stone Door Jamb Right", p + new Vector3(doorRight + 0.07f, wallBottom + doorH * 0.5f, frontZ - 0.05f), new Vector3(0.13f, doorH, 0.27f), stone);
+            CreateBlock("Oak Door Lintel", p + new Vector3(0f, wallBottom + doorH + 0.06f, frontZ - 0.07f), new Vector3(doorW + 0.30f, 0.16f, 0.24f), timber);
+            for (int plank = -2; plank <= 2; plank++)
+                CreateBlock("Door Board Groove", door + new Vector3(plank * 0.17f, 0f, -0.055f), new Vector3(0.018f, doorH - 0.22f, 0.012f), timber);
+            CreateBlock("Door Iron Handle", door + new Vector3(0.31f, 0f, -0.09f), new Vector3(0.07f, 0.15f, 0.045f), iron);
+
+            // Window glazing and frames are placed within actual apertures in the front wall.
+            BuildWindow(p, frontZ, windowLeftX, windowY, windowW, windowH, glass, timber, stone, iron);
+            BuildWindow(p, frontZ, windowRightX, windowY, windowW, windowH, glass, timber, stone, iron);
+
+            // Real pitched roof planes: two sloped mesh surfaces with visible overhangs.
+            float roofHalfW = halfW + 0.48f, roofHalfD = halfD + 0.48f;
+            CreateRoofSlope("Front Roof Plane", p, roofHalfW, roofHalfD, eaveY, roofRise, true, roof);
+            CreateRoofSlope("Rear Roof Plane", p, roofHalfW, roofHalfD, eaveY, roofRise, false, roof);
+            float slopeAngle = Mathf.Atan2(roofRise, roofHalfD) * Mathf.Rad2Deg;
+            for (int row = 0; row < 7; row++)
+            {
+                float t = (row + 0.5f) / 7f;
+                float z = Mathf.Lerp(-roofHalfD, 0f, t);
+                float y = eaveY + roofRise * t + 0.055f;
+                Material tileMat = row % 2 == 0 ? roofAlt : roof;
+                CreateBlock("Individual Front Roof Tile Course", p + new Vector3(0f, y, z), new Vector3(w + 0.94f, 0.07f, 0.15f), tileMat, Quaternion.Euler(slopeAngle, 0f, 0f));
+                CreateBlock("Individual Rear Roof Tile Course", p + new Vector3(0f, y, -z), new Vector3(w + 0.94f, 0.07f, 0.15f), tileMat, Quaternion.Euler(-slopeAngle, 0f, 0f));
+            }
+            CreateBlock("Oak Ridge Cap", p + Vector3.up * (eaveY + roofRise + 0.05f), new Vector3(0.22f, 0.20f, d + 1.05f), timber);
+            CreateBlock("Front Eave Fascia", p + new Vector3(0f, eaveY - 0.03f, -roofHalfD), new Vector3(w + 1.0f, 0.18f, 0.16f), timber);
+            CreateBlock("Rear Eave Fascia", p + new Vector3(0f, eaveY - 0.03f, roofHalfD), new Vector3(w + 1.0f, 0.18f, 0.16f), timber);
+
+            // Gable infill closes the triangular ends while leaving the roof volume hollow.
+            CreateGableEnd("Front Gable Infill", p + new Vector3(0f, eaveY, -halfD + 0.02f), w, roofRise, plaster, true);
+            CreateGableEnd("Rear Gable Infill", p + new Vector3(0f, eaveY, halfD - 0.02f), w, roofRise, plaster, false);
+            CreateBlock("Front Gable Tie Beam", p + new Vector3(0f, eaveY + 0.12f, -halfD - 0.08f), new Vector3(w, 0.14f, 0.16f), timber);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 chimney = p + new Vector3(side * w * 0.30f, eaveY + roofRise * 0.72f, d * 0.10f);
+                CreateBlock("Stone Chimney Stack", chimney, new Vector3(0.66f, 2.0f, 0.70f), stone);
+                CreateBlock("Chimney Cap", chimney + Vector3.up * 1.03f, new Vector3(0.82f, 0.14f, 0.86f), stoneDark);
+                CreateBlock("Chimney Opening", chimney + Vector3.up * 1.12f, new Vector3(0.30f, 0.025f, 0.30f), iron);
             }
         }
     }
 
-    private static void CreateGableRoof(string name, Vector3 origin, float width, float depth, float eaveY, float rise, Material material)
+    private static void BuildFrontWallBay(Vector3 p, float z, float depth, float bottom, float top,
+        float xMin, float xMax, float windowX, float windowWidth, float windowY, float windowHeight, Material wall)
     {
-        float halfW = width * 0.5f;
-        float halfD = depth * 0.5f;
-        Vector3[] v =
+        if (xMax <= xMin) return;
+        if (windowWidth <= 0f || windowX > 900f)
         {
-            new Vector3(-halfW, eaveY, -halfD), new Vector3(halfW, eaveY, -halfD),
-            new Vector3(0f, eaveY + rise, -halfD), new Vector3(-halfW, eaveY, halfD),
-            new Vector3(halfW, eaveY, halfD), new Vector3(0f, eaveY + rise, halfD)
+            CreateBlock("Front Wall Panel", p + new Vector3((xMin + xMax) * 0.5f, (bottom + top) * 0.5f, z),
+                new Vector3(xMax - xMin, top - bottom, depth), wall);
+            return;
+        }
+        float winLeft = windowX - windowWidth * 0.5f;
+        float winRight = windowX + windowWidth * 0.5f;
+        CreateBlock("Wall Below Window", p + new Vector3((xMin + xMax) * 0.5f, (bottom + windowY - windowHeight * 0.5f) * 0.5f, z),
+            new Vector3(xMax - xMin, windowY - windowHeight * 0.5f - bottom, depth), wall);
+        CreateBlock("Wall Above Window", p + new Vector3((xMin + xMax) * 0.5f, (windowY + windowHeight * 0.5f + top) * 0.5f, z),
+            new Vector3(xMax - xMin, top - windowY - windowHeight * 0.5f, depth), wall);
+        CreateBlock("Wall Beside Window Left", p + new Vector3((xMin + winLeft) * 0.5f, windowY, z),
+            new Vector3(winLeft - xMin, windowHeight, depth), wall);
+        CreateBlock("Wall Beside Window Right", p + new Vector3((winRight + xMax) * 0.5f, windowY, z),
+            new Vector3(xMax - winRight, windowHeight, depth), wall);
+    }
+
+    private static void BuildWindow(Vector3 p, float frontZ, float x, float y, float width, float height,
+        Material glass, Material timber, Material stone, Material iron)
+    {
+        float z = frontZ - 0.10f;
+        CreateBlock("Recessed Leaded Window Glass", p + new Vector3(x, y, z), new Vector3(width - 0.16f, height - 0.16f, 0.045f), glass);
+        CreateBlock("Window Oak Left Jamb", p + new Vector3(x - width * 0.5f, y, z - 0.035f), new Vector3(0.12f, height + 0.12f, 0.15f), timber);
+        CreateBlock("Window Oak Right Jamb", p + new Vector3(x + width * 0.5f, y, z - 0.035f), new Vector3(0.12f, height + 0.12f, 0.15f), timber);
+        CreateBlock("Window Oak Lintel", p + new Vector3(x, y + height * 0.5f, z - 0.035f), new Vector3(width + 0.12f, 0.12f, 0.15f), timber);
+        CreateBlock("Stone Window Sill", p + new Vector3(x, y - height * 0.5f, z - 0.06f), new Vector3(width + 0.22f, 0.14f, 0.27f), stone);
+        CreateBlock("Window Lead Vertical", p + new Vector3(x, y, z - 0.035f), new Vector3(0.035f, height - 0.16f, 0.025f), iron);
+        CreateBlock("Window Lead Horizontal", p + new Vector3(x, y, z - 0.035f), new Vector3(width - 0.16f, 0.035f, 0.025f), iron);
+    }
+
+    private static void CreateRoofSlope(string name, Vector3 origin, float halfWidth, float halfDepth,
+        float eaveY, float rise, bool front, Material material)
+    {
+        float nearZ = front ? -halfDepth : halfDepth;
+        float ridgeZ = 0f;
+        Vector3[] vertices =
+        {
+            new Vector3(-halfWidth, eaveY, nearZ),
+            new Vector3(halfWidth, eaveY, nearZ),
+            new Vector3(-halfWidth, eaveY + rise, ridgeZ),
+            new Vector3(halfWidth, eaveY + rise, ridgeZ)
         };
-        int[] triangles = { 0, 2, 5, 0, 5, 3, 2, 1, 4, 2, 4, 5 };
+        int[] triangles = front ? new[] { 0, 2, 1, 1, 2, 3 } : new[] { 0, 1, 2, 1, 3, 2 };
         Mesh mesh = new Mesh();
         mesh.name = name + " Mesh";
-        mesh.vertices = v;
+        mesh.vertices = vertices;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
-        GameObject roofObject = new GameObject(name);
-        roofObject.transform.SetParent(environmentRoot);
-        roofObject.transform.position = origin;
-        roofObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-        roofObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+        GameObject plane = new GameObject(name);
+        plane.transform.SetParent(environmentRoot);
+        plane.transform.position = origin;
+        plane.AddComponent<MeshFilter>().sharedMesh = mesh;
+        plane.AddComponent<MeshRenderer>().sharedMaterial = material;
     }
 
     private static void CreateGableEnd(string name, Vector3 origin, float width, float rise, Material material, bool front)
