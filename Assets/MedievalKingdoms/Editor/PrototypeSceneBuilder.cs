@@ -142,12 +142,16 @@ public static class PrototypeSceneBuilder
             texture.SetPixel(x, y, new Color(Mathf.Clamp01(tint.r + n + grain), Mathf.Clamp01(tint.g + n + grain), Mathf.Clamp01(tint.b + n + grain)));
         }
         texture.Apply(true, false);
-        AssetDatabase.CreateAsset(texture, "Assets/MedievalKingdoms/Scenes/" + name + "Albedo.asset");
+        string texturePath = "Assets/MedievalKingdoms/Scenes/" + name + "Albedo.asset";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath) != null) AssetDatabase.DeleteAsset(texturePath);
+        AssetDatabase.CreateAsset(texture, texturePath);
         TerrainLayer layer = new TerrainLayer();
         layer.name = name + " Terrain Layer";
         layer.diffuseTexture = texture;
         layer.tileSize = new Vector2(tile, tile);
-        AssetDatabase.CreateAsset(layer, "Assets/MedievalKingdoms/Scenes/" + name + ".terrainlayer");
+        string layerPath = "Assets/MedievalKingdoms/Scenes/" + name + ".terrainlayer";
+        if (AssetDatabase.LoadAssetAtPath<TerrainLayer>(layerPath) != null) AssetDatabase.DeleteAsset(layerPath);
+        AssetDatabase.CreateAsset(layer, layerPath);
         return layer;
     }
 
