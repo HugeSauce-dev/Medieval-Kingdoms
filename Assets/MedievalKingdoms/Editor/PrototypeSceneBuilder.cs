@@ -378,6 +378,7 @@ public static class PrototypeSceneBuilder
         Material timber = MakeMaterial("Dark Oak Timber", new Color(0.16f, 0.085f, 0.045f), 0f);
         Material roof = MakeMaterial("Weathered Terracotta Roof", new Color(0.28f, 0.105f, 0.065f), 0f);
         Material stone = MakeMaterial("Village Foundation Stone", new Color(0.34f, 0.34f, 0.30f), 0f);
+        Material glass = MakeMaterial("Smoky Window Glass", new Color(0.12f, 0.20f, 0.22f), 0.35f);
         Vector3 village = new Vector3(-19f, 0f, -18f);
         village.y = terrain.SampleHeight(village);
         for (int i = 0; i < 5; i++)
@@ -387,39 +388,53 @@ public static class PrototypeSceneBuilder
             float w = Random.Range(4.2f, 5.5f);
             float h = Random.Range(3.1f, 4.0f);
             float d = Random.Range(4f, 5.2f);
-            GameObject foundation = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            foundation.name = "Cottage Stone Foundation";
-            foundation.transform.SetParent(environmentRoot);
-            foundation.transform.position = p + Vector3.up * 0.35f;
-            foundation.transform.localScale = new Vector3(w + 0.35f, 0.7f, d + 0.35f);
-            foundation.GetComponent<Renderer>().sharedMaterial = stone;
-            GameObject walls = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            walls.name = "Medieval Cottage";
-            walls.transform.SetParent(environmentRoot);
-            walls.transform.position = p + Vector3.up * (0.7f + h * 0.5f);
-            walls.transform.localScale = new Vector3(w, h, d);
-            walls.GetComponent<Renderer>().sharedMaterial = plaster;
-            GameObject roofA = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            roofA.name = "Cottage Roof Slope";
-            roofA.transform.SetParent(environmentRoot);
-            roofA.transform.position = p + new Vector3(0f, 0.7f + h + 0.9f, -d * 0.25f);
-            roofA.transform.rotation = Quaternion.Euler(0f, 0f, -32f);
-            roofA.transform.localScale = new Vector3(w + 0.8f, 0.18f, d * 0.72f);
-            roofA.GetComponent<Renderer>().sharedMaterial = roof;
-            GameObject roofB = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            roofB.name = "Cottage Roof Slope";
-            roofB.transform.SetParent(environmentRoot);
-            roofB.transform.position = p + new Vector3(0f, 0.7f + h + 0.9f, d * 0.25f);
-            roofB.transform.rotation = Quaternion.Euler(0f, 0f, 32f);
-            roofB.transform.localScale = new Vector3(w + 0.8f, 0.18f, d * 0.72f);
-            roofB.GetComponent<Renderer>().sharedMaterial = roof;
-            GameObject door = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            door.name = "Cottage Wooden Door";
-            door.transform.SetParent(environmentRoot);
-            door.transform.position = p + new Vector3(0f, 1.25f, -d * 0.5f - 0.03f);
-            door.transform.localScale = new Vector3(0.9f, 1.8f, 0.12f);
-            door.GetComponent<Renderer>().sharedMaterial = timber;
+            CreateBlock("Cottage Stone Foundation", p + Vector3.up * 0.35f, new Vector3(w + 0.35f, 0.7f, d + 0.35f), stone);
+            CreateBlock("Medieval Cottage Plaster", p + Vector3.up * (0.7f + h * 0.5f), new Vector3(w, h, d), plaster);
+
+            // Dark oak half-timber framing on the front and side walls.
+            float frontZ = -d * 0.5f - 0.07f;
+            CreateBlock("Oak Front Sill", p + new Vector3(0f, 0.95f, frontZ), new Vector3(w, 0.16f, 0.14f), timber);
+            CreateBlock("Oak Front Beam", p + new Vector3(0f, 0.72f + h - 0.12f, frontZ), new Vector3(w, 0.18f, 0.16f), timber);
+            CreateBlock("Oak Left Corner Post", p + new Vector3(-w * 0.46f, 0.7f + h * 0.5f, frontZ), new Vector3(0.18f, h, 0.16f), timber);
+            CreateBlock("Oak Right Corner Post", p + new Vector3(w * 0.46f, 0.7f + h * 0.5f, frontZ), new Vector3(0.18f, h, 0.16f), timber);
+            CreateBlock("Oak Diagonal Brace", p + new Vector3(-w * 0.23f, 2.05f, frontZ - 0.01f), new Vector3(0.13f, 1.7f, 0.16f), timber, Quaternion.Euler(0f, 0f, -38f));
+            CreateBlock("Oak Diagonal Brace", p + new Vector3(w * 0.23f, 2.05f, frontZ - 0.01f), new Vector3(0.13f, 1.7f, 0.16f), timber, Quaternion.Euler(0f, 0f, 38f));
+
+            // Roof slopes, ridge cap, chimney and individual roof tile bands.
+            CreateBlock("Cottage Roof Slope", p + new Vector3(0f, 0.7f + h + 0.9f, -d * 0.25f), new Vector3(w + 0.8f, 0.18f, d * 0.72f), roof, Quaternion.Euler(0f, 0f, -32f));
+            CreateBlock("Cottage Roof Slope", p + new Vector3(0f, 0.7f + h + 0.9f, d * 0.25f), new Vector3(w + 0.8f, 0.18f, d * 0.72f), roof, Quaternion.Euler(0f, 0f, 32f));
+            CreateBlock("Roof Ridge Cap", p + Vector3.up * (0.7f + h + 1.78f), new Vector3(w + 0.9f, 0.24f, 0.34f), roof);
+            CreateBlock("Stone Chimney", p + new Vector3(w * 0.30f, 0.7f + h + 1.5f, 0.15f), new Vector3(0.7f, 2.2f, 0.7f), stone);
+            for (int tile = 0; tile < 5; tile++)
+            {
+                float z = -d * 0.34f + tile * d * 0.17f;
+                CreateBlock("Roof Tile Course", p + new Vector3(0f, 0.7f + h + 1.0f, z), new Vector3(w + 0.55f, 0.055f, 0.08f), roof, Quaternion.Euler(0f, 0f, -32f));
+            }
+
+            // Door, iron handle and two glazed windows with timber frames.
+            CreateBlock("Cottage Wooden Door", p + new Vector3(0f, 1.25f, frontZ - 0.08f), new Vector3(0.9f, 1.8f, 0.12f), timber);
+            CreateBlock("Door Iron Handle", p + new Vector3(0.27f, 1.3f, frontZ - 0.16f), new Vector3(0.08f, 0.08f, 0.05f), stone);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 window = p + new Vector3(side * w * 0.29f, 2.25f, frontZ - 0.08f);
+                CreateBlock("Cottage Window Glass", window, new Vector3(0.72f, 0.82f, 0.07f), glass);
+                CreateBlock("Window Timber Frame", window + Vector3.up * 0.46f, new Vector3(0.9f, 0.10f, 0.12f), timber);
+                CreateBlock("Window Timber Frame", window - Vector3.up * 0.46f, new Vector3(0.9f, 0.10f, 0.12f), timber);
+                CreateBlock("Window Timber Mullion", window, new Vector3(0.09f, 0.88f, 0.13f), timber);
+            }
         }
+    }
+
+    private static GameObject CreateBlock(string name, Vector3 position, Vector3 scale, Material material, Quaternion rotation = default(Quaternion))
+    {
+        GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.name = name;
+        block.transform.SetParent(environmentRoot);
+        block.transform.position = position;
+        block.transform.localScale = scale;
+        if (rotation != default(Quaternion)) block.transform.rotation = rotation;
+        block.GetComponent<Renderer>().sharedMaterial = material;
+        return block;
     }
 
     private static GameObject CreateCone(string name, Vector3 position, float radius, float height)
