@@ -16,6 +16,8 @@ public static class PrototypeSceneBuilder
     {
         Random.InitState(7341);
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        EnsureAssetFolder("Assets/MedievalKingdoms");
+        EnsureAssetFolder("Assets/MedievalKingdoms/Scenes");
         environmentRoot = new GameObject("World Environment").transform;
 
         Terrain terrain = CreateTerrain();
@@ -58,6 +60,15 @@ public static class PrototypeSceneBuilder
         AssetDatabase.SaveAssets();
         Selection.activeGameObject = player;
         EditorUtility.DisplayDialog("Medieval Kingdoms", "A new rolling forest test world has been generated. Press Play to explore.", "OK");
+    }
+
+    private static void EnsureAssetFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = System.IO.Path.GetDirectoryName(path).Replace("\\\\", "/");
+        string folder = System.IO.Path.GetFileName(path);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureAssetFolder(parent);
+        AssetDatabase.CreateFolder(parent, folder);
     }
 
     private static Terrain CreateTerrain()
